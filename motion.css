@@ -68,3 +68,20 @@
 @keyframes palace-loop-light{0%,6%{opacity:0}8%{opacity:1;filter:drop-shadow(0 0 5px #ffd47d)}11%{opacity:.8;filter:drop-shadow(0 0 2px #ffd47d)}14%{opacity:1}14.1%,100%{opacity:0}}
 @media(max-width:650px){.heritage-rotation{width:43%;right:5px}.profile-banner{min-height:126px}.banner-text{max-width:62%}.banner-text h1{font-size:clamp(21px,6vw,28px)}.scene-caption{font-size:9px;letter-spacing:0}.heritage-slide .palace-scene{width:100%;height:calc(100% - 20px)}}
 @media(prefers-reduced-motion:reduce){.heritage-slide,.heritage-slide *{animation:none!important}.heritage-slide{opacity:0}.heritage-slide:first-child{opacity:1}.palace-slide .palace-trace{stroke-dashoffset:0}.palace-slide .palace-wall,.palace-slide .palace-windows path{opacity:1}.palace-slide .palace-moon,.palace-slide .palace-stars circle{opacity:.7}.scene-pause{display:none}}
+
+/* V12: recognizable painted miniature motifs, five six-second scenes. */
+.heritage-slide{animation-name:heritage-cycle-v12;animation-duration:30s}
+.illustrated-slide svg{width:100%;height:calc(100% - 20px);overflow:visible;filter:drop-shadow(0 2px 2px #48242c55)}
+.illustrated-slide .art-subject{transform-origin:50% 85%;transform-box:fill-box;animation:art-reveal-v12 30s linear infinite;animation-delay:var(--scene-delay)}
+.illustrated-slide .scene-caption{font-size:10px;letter-spacing:0;font-weight:600}
+.palace-slide .palace-trace{animation:palace-draw-v12 30s linear infinite;animation-delay:var(--delay,0s)}
+.palace-slide .palace-wall{animation:palace-fill-v12 30s linear infinite;animation-delay:var(--delay,0s)}
+.palace-slide .palace-windows path{animation:palace-light-v12 30s linear infinite;animation-delay:var(--window-delay,0s)}
+.palace-slide .palace-moon,.palace-slide .palace-stars circle{animation:palace-light-v12 30s linear infinite;animation-delay:0s}
+@keyframes heritage-cycle-v12{0%{opacity:0}1.5%,17.5%{opacity:1}20%,100%{opacity:0}}
+@keyframes art-reveal-v12{0%{opacity:0;transform:translateY(8px) scale(.93);filter:drop-shadow(0 0 0px #ffd992)}4%{opacity:1;transform:none}8%{filter:drop-shadow(0 0 5px #ffd99299)}12%{filter:drop-shadow(0 0 2px #ffd99266)}17%{opacity:1;transform:none;filter:drop-shadow(0 0 5px #ffd99299)}20%,100%{opacity:0;transform:translateY(-4px);filter:none}}
+@keyframes palace-draw-v12{0%{stroke-dashoffset:1}5.6%,20%{stroke-dashoffset:0}20.1%,100%{stroke-dashoffset:1}}
+@keyframes palace-fill-v12{0%,2.8%{opacity:0}7%,20%{opacity:1}20.1%,100%{opacity:0}}
+@keyframes palace-light-v12{0%,8.4%{opacity:0}11.2%{opacity:1;filter:drop-shadow(0 0 5px #ffd47d)}15.4%{opacity:.8;filter:drop-shadow(0 0 2px #ffd47d)}20%{opacity:1}20.1%,100%{opacity:0}}
+@media(max-width:650px){.illustrated-slide .scene-caption{font-size:9px}.illustrated-slide svg{height:calc(100% - 18px)}}
+@media(prefers-reduced-motion:reduce){.heritage-slide,.heritage-slide *{animation:none!important}.heritage-slide{opacity:0}.heritage-slide:first-child{opacity:1}}

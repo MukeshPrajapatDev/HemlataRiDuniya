@@ -1,0 +1,1 @@
+(()=>{const b=document.querySelector('.scene-pause'),p=document.querySelector('.profile-banner');if(!b||!p)return;b.addEventListener('click',()=>{const paused=p.classList.toggle('scenes-paused');b.setAttribute('aria-pressed',String(paused));b.setAttribute('aria-label',paused?'Play heritage animation':'Pause heritage animation');b.textContent=paused?'▶':'Ⅱ'});})();

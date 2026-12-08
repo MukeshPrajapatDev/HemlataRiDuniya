@@ -45,3 +45,26 @@
 @keyframes royal-inset-pulse{0%,100%{opacity:.22}50%{opacity:.95}}
 @media(max-width:650px){.cards{gap:6px}.profile-shell{animation:profile-in .65s ease-out both,border-orbit 6s linear infinite,royal-border-pulse 3s ease-in-out infinite}.story-card{animation:tile-in .4s ease-out both,royal-tile-pulse 3s ease-in-out infinite}.story-card:nth-child(3n+2){animation-delay:45ms,-1s}.story-card:nth-child(3n){animation-delay:90ms,-2s}}
 @media(prefers-reduced-motion:reduce){.profile-shell,.series-card,.collab,.music>div,.about-grid,.story-card,.story-card:before,.profile-avatar{animation:none!important;border-color:#c18a43;box-shadow:0 0 5px #d4a45955}.story-card:before{opacity:.35}}
+
+/* Seven cultural scenes, one visible at a time; 6s each. */
+.heritage-rotation{position:absolute;right:8px;top:0;bottom:0;width:49%;pointer-events:none}
+.heritage-slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;animation:heritage-cycle 42s linear infinite;animation-delay:var(--scene-delay);overflow:hidden}
+.heritage-slide svg{display:block;width:100%;height:calc(100% - 22px);overflow:visible}
+.heritage-slide .palace-scene{position:static;width:100%;height:calc(100% - 22px);opacity:1}
+.scene-caption{font-size:10px;letter-spacing:1px;color:#ffe8b9;line-height:18px;text-shadow:0 0 8px #f7c579}
+.heritage-trace{fill:#efc37c15;stroke:#ffe4a8;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:heritage-draw 42s linear infinite;animation-delay:var(--scene-delay)}
+.heritage-drawing{filter:drop-shadow(0 0 3px #ffcf78);animation:heritage-shine 42s linear infinite;animation-delay:var(--scene-delay)}
+.palace-slide .palace-trace{animation:palace-loop-draw 42s linear infinite;animation-delay:var(--delay,0s)}
+.palace-slide .palace-wall{animation:palace-loop-fill 42s linear infinite;animation-delay:var(--delay,0s)}
+.palace-slide .palace-windows path{animation:palace-loop-light 42s linear infinite;animation-delay:var(--window-delay,0s)}
+.palace-slide .palace-moon,.palace-slide .palace-stars circle{animation:palace-loop-light 42s linear infinite;animation-delay:0s}
+.scene-pause{position:absolute;right:7px;top:7px;z-index:3;width:23px;height:23px;border:1px solid #ffe3b466;border-radius:50%;background:#5f2d3355;color:#ffe3b4;font-size:12px;padding:0;display:grid;place-items:center}
+.profile-banner.scenes-paused .heritage-slide,.profile-banner.scenes-paused .heritage-slide *{animation-play-state:paused!important}
+@keyframes heritage-cycle{0%{opacity:0}1%{opacity:1}12.3%{opacity:1}14%{opacity:0}100%{opacity:0}}
+@keyframes heritage-draw{0%{stroke-dashoffset:1;fill-opacity:0}5%{stroke-dashoffset:0;fill-opacity:0}8%,14%{stroke-dashoffset:0;fill-opacity:1}14.1%,100%{stroke-dashoffset:1;fill-opacity:0}}
+@keyframes heritage-shine{0%,4%{filter:drop-shadow(0 0 0px #ffcf78)}8%{filter:drop-shadow(0 0 6px #ffcf78)}11%{filter:drop-shadow(0 0 3px #ffcf78)}14%{filter:drop-shadow(0 0 6px #ffcf78)}100%{filter:drop-shadow(0 0 0px #ffcf78)}}
+@keyframes palace-loop-draw{0%{stroke-dashoffset:1}4%,14%{stroke-dashoffset:0}14.1%,100%{stroke-dashoffset:1}}
+@keyframes palace-loop-fill{0%,2%{opacity:0}5%,14%{opacity:1}14.1%,100%{opacity:0}}
+@keyframes palace-loop-light{0%,6%{opacity:0}8%{opacity:1;filter:drop-shadow(0 0 5px #ffd47d)}11%{opacity:.8;filter:drop-shadow(0 0 2px #ffd47d)}14%{opacity:1}14.1%,100%{opacity:0}}
+@media(max-width:650px){.heritage-rotation{width:43%;right:5px}.profile-banner{min-height:126px}.banner-text{max-width:62%}.banner-text h1{font-size:clamp(21px,6vw,28px)}.scene-caption{font-size:9px;letter-spacing:0}.heritage-slide .palace-scene{width:100%;height:calc(100% - 20px)}}
+@media(prefers-reduced-motion:reduce){.heritage-slide,.heritage-slide *{animation:none!important}.heritage-slide{opacity:0}.heritage-slide:first-child{opacity:1}.palace-slide .palace-trace{stroke-dashoffset:0}.palace-slide .palace-wall,.palace-slide .palace-windows path{opacity:1}.palace-slide .palace-moon,.palace-slide .palace-stars circle{opacity:.7}.scene-pause{display:none}}

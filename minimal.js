@@ -35,37 +35,59 @@ fetch('content.json?v=5').then(r=>{if(!r.ok)throw Error('Catalog unavailable');r
  }catch(_){note.textContent='Followers and posts shown from previous snapshot.';}
 })();
 
-// Public reel statistics; curated stories remain independent until their links are mapped.
+// Prefer the Instagram catalogue with the original curated gallery as fallback.
+let liveReelsReady=false,reelModeChosen=false;
+function showReelMode(mode,manual=false){
+ const live=$('instagram-live'),saved=$('saved-reels'),liveButton=$('show-live-reels'),savedButton=$('show-saved-reels');
+ if(!live||!saved||!liveButton||!savedButton)return;
+ if(manual)reelModeChosen=true;
+ const useLive=mode==='live'&&liveReelsReady;
+ live.hidden=!useLive;saved.hidden=useLive;
+ liveButton.setAttribute('aria-pressed',String(useLive));savedButton.setAttribute('aria-pressed',String(!useLive));
+}
+$('show-live-reels')?.addEventListener('click',()=>showReelMode('live',true));
+$('show-saved-reels')?.addEventListener('click',()=>showReelMode('saved',true));
+$('filters')?.addEventListener('click',e=>{if(e.target.closest('[data-filter]'))showReelMode('saved',true)});
 (async function loadPublicReels(){
- const section=$('instagram-live'),cards=$('live-reels-cards'),sort=$('live-reels-sort'),more=$('live-reels-more'),note=$('live-reels-note');
- if(!section||!cards||!sort||!more||!note)return;
- let rows=[],limit=6;
+ const section=$('instagram-live'),cards=$('live-reels-cards'),sort=$('live-reels-sort'),more=$('live-reels-more'),note=$('live-reels-note'),modeNote=$('reel-mode-note'),liveButton=$('show-live-reels');
+ if(!section||!cards||!sort||!more||!note||!modeNote||!liveButton)return;
+ let rows=[],limit=9;
  const known=n=>Number.isSafeInteger(n)&&n>=0;
  const timestamp=s=>Number.isFinite(Date.parse(s))?Date.parse(s):0;
  const cleanLink=s=>typeof s==='string'&&/^https:\/\/(?:www\.)?instagram\.com\/(?:reel|reels|p)\/[A-Za-z0-9_-]+\/?$/.test(s);
+ const coverUrl=s=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password&&/(^|\.)(cdninstagram\.com|fbcdn\.net)$/.test(u.hostname)?u.href:null}catch(_){return null}};
  function showReels(){
   const list=rows.slice().sort((a,b)=>sort.value==='recent'?timestamp(b.posted_at)-timestamp(a.posted_at):(known(b.views)?b.views:-1)-(known(a.views)?a.views:-1)||timestamp(b.posted_at)-timestamp(a.posted_at));
+  let failed=0,loaded=0,expected=Math.min(limit,list.length);
+  function coverFailed(){failed++;if(failed===expected&&!loaded&&!reelModeChosen){modeNote.textContent='Instagram covers could not load · Showing saved collection.';showReelMode('saved')}}
   cards.replaceChildren(...list.slice(0,limit).map(r=>{
-   const item=el('article','story-card'),body=el('div','card-body');
-   const cover=el('div','live-reel-cover','▶');cover.setAttribute('aria-hidden','true');
-   if(typeof r.thumbnail_url==='string'){try{const imageUrl=new URL(r.thumbnail_url);if(imageUrl.protocol==='https:'&&/(^|\.)(cdninstagram\.com|fbcdn\.net)$/.test(imageUrl.hostname)){const image=el('img');image.src=imageUrl.href;image.alt='';image.loading='lazy';image.referrerPolicy='no-referrer';image.onerror=()=>image.remove();cover.append(image)}}catch(_){}}
+   const item=el('article','story-card synced-reel-card');
    const title=(r.caption||'Instagram reel').trim().split(/\n/)[0].slice(0,100)||'Instagram reel';
-   const stamp=timestamp(r.posted_at)?new Date(r.posted_at).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric'}):'';
-   body.append(el('span','tag','Instagram Reel'),el('h3','',title),el('p','',known(r.views)?views(r.views)+' views · '+(stamp||'Instagram'):'Views unavailable'+(stamp?' · '+stamp:'')));
-   if(known(r.views)&&timestamp(r.views_updated_at))body.append(el('small','snapshot-note','Views as of '+new Date(r.views_updated_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+' IST'));
-   const link=el('a','button ghost','Watch reel ↗');link.href=r.permalink;link.target='_blank';link.rel='noopener noreferrer';body.append(link);item.append(cover,body);return item;
+   const link=el('a','live-reel-cover');link.href=r.permalink;link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label','Watch '+title+' on Instagram');
+   link.append(el('span','live-reel-placeholder','▶'));
+   const url=coverUrl(r.thumbnail_url);
+   if(url){const image=el('img');image.alt=title;image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';image.onerror=()=>{image.remove();link.classList.add('cover-unavailable');coverFailed()};image.onload=()=>{loaded++;link.classList.add('cover-loaded')};image.src=url;link.append(image)}else{coverFailed()}
+   const badge=el('span','live-reel-badge',known(r.views)?'▷ '+views(r.views):'▶');badge.title=known(r.views)?'Recorded Instagram views':'Watch reel';link.append(badge);
+   const body=el('div','card-body');body.append(el('h3','',title));
+   if(timestamp(r.posted_at))body.append(el('small','live-reel-date',new Date(r.posted_at).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric'})));
+   if(known(r.views)&&timestamp(r.views_updated_at))item.title='Views recorded '+new Date(r.views_updated_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST';
+   item.append(link,body);return item;
   }));
   more.hidden=list.length<=limit;
  }
+ function fallback(message){modeNote.textContent=message;showReelMode('saved')}
  try{
   const response=await fetch('https://vfyfznyodayjbrfvfwbm.supabase.co/functions/v1/public-instagram-reels',{credentials:'omit',signal:AbortSignal.timeout(10000)});
-  if(!response.ok)return;
+  if(!response.ok)throw Error('Unavailable');
   const data=await response.json();
   rows=(Array.isArray(data.reels)?data.reels:[]).filter(r=>cleanLink(r?.permalink)).slice(0,50);
-  if(!rows.length)return;
-  const n=rows.filter(r=>known(r.views)).length;
-  note.textContent=n+' of '+rows.length+' reels with recorded views'+(timestamp(data.synced_at)?' · Synced '+new Date(data.synced_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+' IST':'');
-  if(n===0){sort.value='recent';const option=sort.querySelector('option[value="popular"]');if(option)option.disabled=true;note.textContent=rows.length+' reels synced · View counts not available yet'+(timestamp(data.synced_at)?' · '+new Date(data.synced_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+' IST':'');}
-  section.hidden=false;sort.addEventListener('change',()=>{limit=6;showReels()});more.addEventListener('click',()=>{limit+=6;showReels()});showReels();
- }catch(_){/* Keep original curated collection visible. */}
+  if(!rows.length){fallback('Showing saved collection · Instagram catalogue unavailable.');return}
+  const n=rows.filter(r=>known(r.views)).length,covered=rows.filter(r=>coverUrl(r.thumbnail_url)).length;
+  liveReelsReady=true;liveButton.disabled=false;
+  note.textContent=rows.length+' reels'+(n?' · '+n+' with recorded views':'')+(timestamp(data.synced_at)?' · Synced '+new Date(data.synced_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+' IST':'');
+  if(n===0){sort.value='recent';const option=sort.querySelector('option[value="popular"]');if(option)option.disabled=true}
+  modeNote.textContent=covered?(n?'Instagram catalogue · Saved collection also available.':'Instagram views not available yet · Saved collection has historical counts.'):'Instagram covers unavailable · Showing saved collection.';
+  sort.addEventListener('change',()=>{limit=9;showReels()});more.addEventListener('click',()=>{limit+=9;showReels()});
+  if(!reelModeChosen)showReelMode(covered?'live':'saved');showReels();
+ }catch(_){fallback('Showing saved collection · Instagram is temporarily unavailable.')}
 })();

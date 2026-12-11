@@ -35,6 +35,37 @@ fetch('content.json?v=5').then(r=>{if(!r.ok)throw Error('Catalog unavailable');r
  }catch(_){note.textContent='Followers and posts shown from previous snapshot.';}
 })();
 
+// Sum only a complete set of valid, unique synced reel counts.
+function reelViewTotal(rows){
+ if(!Array.isArray(rows)||!rows.length)return null;
+ const seen=new Set();let total=0;
+ for(const r of rows){
+  if(typeof r?.permalink!=='string'||!Number.isSafeInteger(r.views)||r.views<0)return null;
+  const key=r.permalink.replace(/\/$/,'').replace(/\/reels?\//,'/reel/');
+  if(seen.has(key))return null;seen.add(key);
+  total+=r.views;if(!Number.isSafeInteger(total))return null;
+ }
+ return total;
+}
+function compactReelTotal(n){
+ if(n>=1000000)return (Math.floor(n/10000)/100).toLocaleString('en-IN',{maximumFractionDigits:2})+'M'+(n%10000?'+':'');
+ if(n>=1000)return (Math.floor(n/100)/10).toLocaleString('en-IN',{maximumFractionDigits:1})+'K'+(n%100?'+':'');
+ return n.toLocaleString('en-IN');
+}
+function updateProfileReelViews(rows,syncedAt){
+ const count=$('instagram-total-views'),note=$('instagram-views-note');
+ if(!count||!note)return;
+ const total=reelViewTotal(rows);
+ const time=new Date(syncedAt);
+ if(total===null||!syncedAt||!Number.isFinite(time.getTime())){
+  note.textContent='Reel views from saved snapshot · 24 reels';return;
+ }
+ count.textContent=compactReelTotal(total);
+ count.title=total.toLocaleString('en-IN')+' views across '+rows.length+' synced reels';
+ count.setAttribute('aria-label',count.title);
+ note.textContent='Reel views synced · '+rows.length+' reels · '+time.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+' IST';
+}
+
 // Prefer the Instagram catalogue with the original curated gallery as fallback.
 let liveReelsReady=false,reelModeChosen=false;
 function showReelMode(mode,manual=false){
@@ -82,6 +113,7 @@ $('filters')?.addEventListener('click',e=>{if(e.target.closest('[data-filter]'))
   const data=await response.json();
   rows=(Array.isArray(data.reels)?data.reels:[]).filter(r=>cleanLink(r?.permalink)).slice(0,50);
   if(!rows.length){fallback('Showing saved collection · Instagram catalogue unavailable.');return}
+  updateProfileReelViews(rows,data.synced_at);
   const n=rows.filter(r=>known(r.views)).length,covered=rows.filter(r=>coverUrl(r.thumbnail_url)).length;
   liveReelsReady=true;liveButton.disabled=false;
   note.textContent=rows.length+' reels'+(n?' · '+n+' with recorded views':'')+(timestamp(data.synced_at)?' · Synced '+new Date(data.synced_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+' IST':'');

@@ -19,7 +19,7 @@ fetch('content.json?v=5').then(r=>{if(!r.ok)throw Error('Catalog unavailable');r
 
 // Fetch only the approved public follower snapshot; never access a Meta token.
 (async function syncInstagramFollowers(){
- const count=document.getElementById('instagram-followers'),note=document.getElementById('instagram-sync-note');
+ const count=document.getElementById('instagram-followers'),posts=document.getElementById('instagram-posts'),note=document.getElementById('instagram-sync-note');
  if(!count||!note)return;
  try{
   const response=await fetch('https://vfyfznyodayjbrfvfwbm.supabase.co/functions/v1/public-instagram-stats',{signal:AbortSignal.timeout(10000),credentials:'omit'});
@@ -28,7 +28,9 @@ fetch('content.json?v=5').then(r=>{if(!r.ok)throw Error('Catalog unavailable');r
   const updated=new Date(data.updated_at);
   if(data.username!=='hemlata_ri_duniya'||data.source!=='meta'||!Number.isSafeInteger(data.followers)||data.followers<0||!Number.isFinite(updated.getTime()))throw Error('Invalid snapshot');
   count.textContent=data.followers.toLocaleString('en-IN');
+  const hasPosts=Number.isSafeInteger(data.posts)&&data.posts>=0;
+  if(posts&&hasPosts)posts.textContent=data.posts.toLocaleString('en-IN');
   const stamp=updated.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
-  note.textContent='Followers synced via Instagram · '+stamp+' IST';
- }catch(_){note.textContent='Follower count shown from previous snapshot.';}
+  note.textContent=(hasPosts?'Followers & posts synced via Instagram · ':'Followers synced via Instagram · ')+stamp+' IST'+(hasPosts?'':' · Posts from previous snapshot');
+ }catch(_){note.textContent='Followers and posts shown from previous snapshot.';}
 })();

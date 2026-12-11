@@ -19,3 +19,23 @@
 #instagram-live .live-reel-cover{display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;background:linear-gradient(145deg,#9f4b39,#69342c);color:#fff4df;font-size:26px;overflow:hidden;position:relative}
 #instagram-live .live-reel-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 @media(max-width:600px){#instagram-live .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#instagram-live .card-body{padding:10px}#instagram-live .story-card{min-height:220px}}
+
+/* Portrait reels and saved collection selector; keep original story tiles untouched. */
+#stories .reel-mode{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+#stories .reel-mode button{border:1px solid #d8c6b2;background:#fff9ef;color:#782d25;border-radius:7px;padding:9px 13px;font:inherit;font-size:13px;cursor:pointer}
+#stories .reel-mode button[aria-pressed=true]{background:#782d25;color:#fff4e6;border-color:#782d25}
+#stories .reel-mode button:disabled{opacity:.45;cursor:default}
+#stories #reel-mode-note{display:block;margin-bottom:16px}
+#stories #saved-reels[hidden],#stories #instagram-live[hidden]{display:none!important}
+#instagram-live .section-heading{margin-top:0}
+#instagram-live .cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#instagram-live .story-card.synced-reel-card{min-height:0;background:#f8f0e5}
+#instagram-live .live-reel-cover{aspect-ratio:9/16;display:flex;position:relative;isolation:isolate;background:#332320;text-decoration:none;color:#fff4df}
+#instagram-live .live-reel-cover img{object-fit:contain;object-position:center;z-index:1}
+#instagram-live .live-reel-cover .live-reel-placeholder{position:absolute;inset:0;display:grid;place-items:center;font-size:26px}
+#instagram-live .live-reel-cover.cover-loaded .live-reel-placeholder{visibility:hidden}
+#instagram-live .live-reel-badge{position:absolute;bottom:6px;left:6px;z-index:2;background:#19120dcc;color:white;border-radius:4px;padding:3px 6px;font-size:11px;line-height:1.2}
+#instagram-live .synced-reel-card .card-body{padding:8px;gap:4px}
+#instagram-live .synced-reel-card .card-body h3{font-size:12px;line-height:1.4;-webkit-line-clamp:2;min-height:2.8em}
+#instagram-live .live-reel-date{font-size:10px;color:#776b60}
+@media(max-width:600px){#instagram-live .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#instagram-live .story-card.synced-reel-card{min-height:0}#instagram-live .synced-reel-card .card-body{padding:7px}}

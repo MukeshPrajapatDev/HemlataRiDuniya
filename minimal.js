@@ -47,11 +47,13 @@ fetch('content.json?v=5').then(r=>{if(!r.ok)throw Error('Catalog unavailable');r
   const list=rows.slice().sort((a,b)=>sort.value==='recent'?timestamp(b.posted_at)-timestamp(a.posted_at):(known(b.views)?b.views:-1)-(known(a.views)?a.views:-1)||timestamp(b.posted_at)-timestamp(a.posted_at));
   cards.replaceChildren(...list.slice(0,limit).map(r=>{
    const item=el('article','story-card'),body=el('div','card-body');
+   const cover=el('div','live-reel-cover','▶');cover.setAttribute('aria-hidden','true');
+   if(typeof r.thumbnail_url==='string'){try{const imageUrl=new URL(r.thumbnail_url);if(imageUrl.protocol==='https:'&&/(^|\.)(cdninstagram\.com|fbcdn\.net)$/.test(imageUrl.hostname)){const image=el('img');image.src=imageUrl.href;image.alt='';image.loading='lazy';image.referrerPolicy='no-referrer';image.onerror=()=>image.remove();cover.append(image)}}catch(_){}}
    const title=(r.caption||'Instagram reel').trim().split(/\n/)[0].slice(0,100)||'Instagram reel';
    const stamp=timestamp(r.posted_at)?new Date(r.posted_at).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric'}):'';
    body.append(el('span','tag','Instagram Reel'),el('h3','',title),el('p','',known(r.views)?views(r.views)+' views · '+(stamp||'Instagram'):'Views unavailable'+(stamp?' · '+stamp:'')));
    if(known(r.views)&&timestamp(r.views_updated_at))body.append(el('small','snapshot-note','Views as of '+new Date(r.views_updated_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+' IST'));
-   const link=el('a','button ghost','Watch reel ↗');link.href=r.permalink;link.target='_blank';link.rel='noopener noreferrer';body.append(link);item.append(body);return item;
+   const link=el('a','button ghost','Watch reel ↗');link.href=r.permalink;link.target='_blank';link.rel='noopener noreferrer';body.append(link);item.append(cover,body);return item;
   }));
   more.hidden=list.length<=limit;
  }
@@ -63,6 +65,7 @@ fetch('content.json?v=5').then(r=>{if(!r.ok)throw Error('Catalog unavailable');r
   if(!rows.length)return;
   const n=rows.filter(r=>known(r.views)).length;
   note.textContent=n+' of '+rows.length+' reels with recorded views'+(timestamp(data.synced_at)?' · Synced '+new Date(data.synced_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+' IST':'');
+  if(n===0){sort.value='recent';const option=sort.querySelector('option[value="popular"]');if(option)option.disabled=true;note.textContent=rows.length+' reels synced · View counts not available yet'+(timestamp(data.synced_at)?' · '+new Date(data.synced_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+' IST':'');}
   section.hidden=false;sort.addEventListener('change',()=>{limit=6;showReels()});more.addEventListener('click',()=>{limit+=6;showReels()});showReels();
  }catch(_){/* Keep original curated collection visible. */}
 })();

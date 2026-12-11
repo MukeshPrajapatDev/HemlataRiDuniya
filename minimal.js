@@ -16,3 +16,19 @@ $('menu').onclick=()=>{const open=$('nav').classList.toggle('open');$('menu').se
 const dialog=$('detail');function close(){if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open')}dialog.querySelector('.close').onclick=close;dialog.addEventListener('click',e=>{if(e.target===dialog)close()});
 $('share').onclick=async()=>{const url=location.origin+location.pathname;try{if(navigator.share){await navigator.share({title:'Hemlata Ri Duniya',url});return}if(navigator.clipboard){await navigator.clipboard.writeText(url);$('share-status').textContent='Website link copied.';return}}catch(e){if(e.name==='AbortError')return}$('share-status').textContent=url};
 fetch('content.json?v=5').then(r=>{if(!r.ok)throw Error('Catalog unavailable');return r.json()}).then(d=>{catalog=d.items;profile=d.profile;render();[7,6,3].forEach((id,i)=>{const item=catalog.find(x=>x.id===id);if(!item)return;const b=el('button','series-card');b.type='button';b.append(el('span','ep','EPISODE 0'+(i+1)),el('strong','',item.title),el('small','',views(item.views)+' views · Explore episode'));if(item.image){const img=el('img','series-thumb');img.src=item.image;img.alt=item.title;img.loading='lazy';img.onerror=()=>img.remove();b.insertBefore(img,b.children[1]);}b.onclick=()=>detail(item);$('series-grid').append(b)})}).catch(()=>{$('result-count').textContent='Could not load the collection. Please refresh or visit Instagram.'});
+
+// Fetch only the approved public follower snapshot; never access a Meta token.
+(async function syncInstagramFollowers(){
+ const count=document.getElementById('instagram-followers'),note=document.getElementById('instagram-sync-note');
+ if(!count||!note)return;
+ try{
+  const response=await fetch('https://vfyfznyodayjbrfvfwbm.supabase.co/functions/v1/public-instagram-stats',{signal:AbortSignal.timeout(10000),credentials:'omit'});
+  if(!response.ok)throw Error('Unavailable');
+  const data=await response.json();
+  const updated=new Date(data.updated_at);
+  if(data.username!=='hemlata_ri_duniya'||data.source!=='meta'||!Number.isSafeInteger(data.followers)||data.followers<0||!Number.isFinite(updated.getTime()))throw Error('Invalid snapshot');
+  count.textContent=data.followers.toLocaleString('en-IN');
+  const stamp=updated.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
+  note.textContent='Followers synced via Instagram · '+stamp+' IST';
+ }catch(_){note.textContent='Follower count shown from previous snapshot.';}
+})();

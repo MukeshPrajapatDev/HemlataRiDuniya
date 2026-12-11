@@ -82,6 +82,7 @@ $('filters')?.addEventListener('click',e=>{if(e.target.closest('[data-filter]'))
 (async function loadPublicReels(){
  const section=$('instagram-live'),cards=$('live-reels-cards'),sort=$('live-reels-sort'),more=$('live-reels-more'),note=$('live-reels-note'),modeNote=$('reel-mode-note'),liveButton=$('show-live-reels');
  if(!section||!cards||!sort||!more||!note||!modeNote||!liveButton)return;
+ const syncButton=$('live-reels-sync'),syncStatus=$('live-reels-sync-status');
  let rows=[],limit=9;
  const known=n=>Number.isSafeInteger(n)&&n>=0;
  const timestamp=s=>Number.isFinite(Date.parse(s))?Date.parse(s):0;
@@ -107,19 +108,36 @@ $('filters')?.addEventListener('click',e=>{if(e.target.closest('[data-filter]'))
   more.hidden=list.length<=limit;
  }
  function fallback(message){modeNote.textContent=message;showReelMode('saved')}
- try{
-  const response=await fetch('https://vfyfznyodayjbrfvfwbm.supabase.co/functions/v1/public-instagram-reels',{credentials:'omit',signal:AbortSignal.timeout(10000)});
-  if(!response.ok)throw Error('Unavailable');
-  const data=await response.json();
-  rows=(Array.isArray(data.reels)?data.reels:[]).filter(r=>cleanLink(r?.permalink)).slice(0,50);
-  if(!rows.length){fallback('Showing saved collection · Instagram catalogue unavailable.');return}
+ function applyData(data,initial=false){
+  const fresh=(Array.isArray(data.reels)?data.reels:[]).filter(r=>cleanLink(r?.permalink)).slice(0,50);
+  if(!fresh.length){if(initial)fallback('Showing saved collection · Instagram catalogue unavailable.');return false}
+  rows=fresh;
   updateProfileReelViews(rows,data.synced_at);
   const n=rows.filter(r=>known(r.views)).length,covered=rows.filter(r=>coverUrl(r.thumbnail_url)).length;
   liveReelsReady=true;liveButton.disabled=false;
   note.textContent=rows.length+' reels'+(n?' · '+n+' with recorded views':'')+(timestamp(data.synced_at)?' · Synced '+new Date(data.synced_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+' IST':'');
-  if(n===0){sort.value='recent';const option=sort.querySelector('option[value="popular"]');if(option)option.disabled=true}
+  const option=sort.querySelector('option[value="popular"]');if(option)option.disabled=n===0;if(n===0)sort.value='recent';
   modeNote.textContent=covered?(n?'Instagram catalogue · Saved collection also available.':'Instagram views not available yet · Saved collection has historical counts.'):'Instagram covers unavailable · Showing saved collection.';
-  sort.addEventListener('change',()=>{limit=9;showReels()});more.addEventListener('click',()=>{limit+=9;showReels()});
-  if(!reelModeChosen)showReelMode(covered?'live':'saved');showReels();
+  if(initial&&!reelModeChosen)showReelMode(covered?'live':'saved');showReels();return true;
+ }
+ const endpoint='https://vfyfznyodayjbrfvfwbm.supabase.co/functions/v1/public-instagram-reels';
+ sort.addEventListener('change',()=>{limit=9;showReels()});more.addEventListener('click',()=>{limit+=9;showReels()});
+ if(syncButton)syncButton.addEventListener('click',async()=>{
+  if(syncButton.disabled)return;
+  syncButton.disabled=true;syncButton.textContent='Syncing…';if(syncStatus)syncStatus.textContent='Fetching latest Instagram reels and views…';
+  try{
+   const response=await fetch(endpoint,{method:'POST',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(150000)});
+   const data=await response.json().catch(()=>null);
+   if(!response.ok||!data)throw Error(data?.error||'Sync unavailable. Try again.');
+   if(!applyData(data))throw Error('No reel data received.');
+   if(syncStatus)syncStatus.textContent=data.refreshed===true?(data.verified===data.reels.length?'Synced successfully.':'Catalogue updated; some views are from previous records.'):'Showing latest saved data. A sync is running or was recently requested.';
+  }catch(e){if(syncStatus)syncStatus.textContent=e.message||'Sync failed. Existing data retained.';}
+  finally{syncButton.disabled=false;syncButton.textContent='↻ Sync'}
+ });
+ try{
+  const response=await fetch(endpoint,{credentials:'omit',signal:AbortSignal.timeout(10000),cache:'no-store'});
+  if(!response.ok)throw Error('Unavailable');
+  applyData(await response.json(),true);
  }catch(_){fallback('Showing saved collection · Instagram is temporarily unavailable.')}
+ finally{if(syncButton)syncButton.disabled=false}
 })();

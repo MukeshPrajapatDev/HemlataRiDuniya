@@ -7,3 +7,15 @@
 .profile-identity .stat-grid strong{font-size:clamp(17px,2.5vw,23px);font-variant-numeric:tabular-nums}
 .profile-identity .stat-grid span{display:block;white-space:nowrap;margin-top:3px}
 @media(max-width:650px){.profile-identity .stat-grid{gap:0;margin-top:9px}.profile-identity .stat-grid>div{padding-inline:3px}.profile-identity .stat-grid strong{font-size:clamp(13px,4.1vw,18px)}.profile-identity .stat-grid span{font-size:clamp(9px,2.6vw,11px)}.profile-top{align-items:center}}
+
+/* Synced reels have text cards until an Instagram cover is available. Keep the curated gallery unchanged. */
+#instagram-live .story-card{min-height:240px;display:flex;flex-direction:column;background:#f8f0e5;overflow:hidden}
+#instagram-live .card-body{position:relative;inset:auto;pointer-events:auto;display:flex;flex:1;padding:12px;gap:8px;overflow-wrap:anywhere}
+#instagram-live .card-body h3,#instagram-live .card-body .tag,#instagram-live .card-body p{display:block}
+#instagram-live .card-body h3{font-size:14px;line-height:1.4;margin:0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+#instagram-live .card-body p{font-size:12px;margin:0;line-height:1.5}
+#instagram-live .card-body .button{margin-top:auto;min-width:0;width:100%;white-space:normal;text-align:center;justify-content:center;line-height:1.3;padding:8px 4px;font-size:12px}
+#instagram-live .story-card:after{display:none}
+#instagram-live .live-reel-cover{display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;background:linear-gradient(145deg,#9f4b39,#69342c);color:#fff4df;font-size:26px;overflow:hidden;position:relative}
+#instagram-live .live-reel-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+@media(max-width:600px){#instagram-live .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#instagram-live .card-body{padding:10px}#instagram-live .story-card{min-height:220px}}

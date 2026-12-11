@@ -18,21 +18,47 @@ $('share').onclick=async()=>{const url=location.origin+location.pathname;try{if(
 fetch('content.json?v=5').then(r=>{if(!r.ok)throw Error('Catalog unavailable');return r.json()}).then(d=>{catalog=d.items;profile=d.profile;render();[7,6,3].forEach((id,i)=>{const item=catalog.find(x=>x.id===id);if(!item)return;const b=el('button','series-card');b.type='button';b.append(el('span','ep','EPISODE 0'+(i+1)),el('strong','',item.title),el('small','',views(item.views)+' views · Explore episode'));if(item.image){const img=el('img','series-thumb');img.src=item.image;img.alt=item.title;img.loading='lazy';img.onerror=()=>img.remove();b.insertBefore(img,b.children[1]);}b.onclick=()=>detail(item);$('series-grid').append(b)})}).catch(()=>{$('result-count').textContent='Could not load the collection. Please refresh or visit Instagram.'});
 
 // Fetch only the approved public follower snapshot; never access a Meta token.
-(async function syncInstagramFollowers(){
- const count=document.getElementById('instagram-followers'),posts=document.getElementById('instagram-posts'),note=document.getElementById('instagram-sync-note');
+(function syncInstagramFollowers(){
+ const count=document.getElementById('instagram-followers'),posts=document.getElementById('instagram-posts'),note=document.getElementById('instagram-sync-note'),live=document.getElementById('instagram-live-indicator');
  if(!count||!note)return;
- try{
-  const response=await fetch('https://vfyfznyodayjbrfvfwbm.supabase.co/functions/v1/public-instagram-stats',{signal:AbortSignal.timeout(10000),credentials:'omit'});
-  if(!response.ok)throw Error('Unavailable');
-  const data=await response.json();
-  const updated=new Date(data.updated_at);
-  if(data.username!=='hemlata_ri_duniya'||data.source!=='meta'||!Number.isSafeInteger(data.followers)||data.followers<0||!Number.isFinite(updated.getTime()))throw Error('Invalid snapshot');
-  count.textContent=data.followers.toLocaleString('en-IN');
-  const hasPosts=Number.isSafeInteger(data.posts)&&data.posts>=0;
-  if(posts&&hasPosts)posts.textContent=data.posts.toLocaleString('en-IN');
-  const stamp=updated.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
-  note.textContent=(hasPosts?'Followers & posts synced via Instagram · ':'Followers synced via Instagram · ')+stamp+' IST'+(hasPosts?'':' · Posts from previous snapshot');
- }catch(_){note.textContent='Followers and posts shown from previous snapshot.';}
+ let busy=false,lastCount=null,lastUpdated=null,frame=0;
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+ function status(isLive){
+  if(!live)return;
+  live.textContent=isLive?'Live':'Saved';
+  live.classList.toggle('is-live',isLive);
+  live.title=isLive?'Near real-time via Instagram; refreshed up to once a minute':'Last verified value; live refresh unavailable';
+ }
+ function display(n){
+  if(n===lastCount)return;
+  cancelAnimationFrame(frame);
+  const before=lastCount;lastCount=n;
+  if(before===null||reduced.matches){count.textContent=n.toLocaleString('en-IN');return;}
+  const begin=performance.now();
+  function step(t){const p=Math.min(1,(t-begin)/500);count.textContent=Math.round(before+(n-before)*(1-Math.pow(1-p,3))).toLocaleString('en-IN');if(p<1)frame=requestAnimationFrame(step);}
+  frame=requestAnimationFrame(step);
+ }
+ async function refresh(){
+  if(busy||document.hidden)return;busy=true;
+  try{
+   const response=await fetch('https://vfyfznyodayjbrfvfwbm.supabase.co/functions/v1/public-instagram-stats',{signal:AbortSignal.timeout(30000),credentials:'omit',cache:'no-store'});
+   if(!response.ok)throw Error('Unavailable');
+   const data=await response.json(),updated=new Date(data.updated_at);
+   if(data.username!=='hemlata_ri_duniya'||data.source!=='meta'||!Number.isSafeInteger(data.followers)||data.followers<0||!Number.isFinite(updated.getTime()))throw Error('Invalid snapshot');
+   if(lastUpdated&&updated<lastUpdated)return;
+   lastUpdated=updated;display(data.followers);
+   const hasPosts=Number.isSafeInteger(data.posts)&&data.posts>=0;
+   if(posts&&hasPosts)posts.textContent=data.posts.toLocaleString('en-IN');
+   const isLive=data.live===true&&Date.now()-updated.getTime()<120000;
+   status(isLive);
+   const stamp=updated.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',second:'2-digit'});
+   note.textContent=(isLive?'Instagram updated · ':'Last verified Instagram count · ')+stamp+' IST'+(hasPosts?'':' · Posts from saved count');
+  }catch(_){
+   status(false);note.textContent=lastUpdated?'Refresh unavailable · Last verified '+lastUpdated.toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST':'Followers and posts shown from previous snapshot.';
+  }finally{busy=false;}
+ }
+ void refresh();setInterval(refresh,30000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});
 })();
 
 // Sum only a complete set of valid, unique synced reel counts.
